@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <title>SCRCPY MANUAL-SCALE</title>
+    <link rel="stylesheet" href="main.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        html,body{
+            width:100%;height:100%;
+            overflow:hidden;background:#000;
+            position:fixed;touch-action:none;
+        }
+
+        /* ปรับให้ Video/Canvas แสดงผลตามสัดส่วนจริง (Contain) เป็นค่าเริ่มต้น */
+        canvas,video{
+            position:fixed!important;
+            top:50%!important;left:50%!important;
+            transform: translate(-50%, -50%)!important; /* ให้อยู่กึ่งกลางหน้าจอ */
+            max-width:100vw!important;max-height:100vh!important;
+            object-fit:contain!important; 
+            z-index:9999;
+        }
+
+        /* ปุ่ม 4 จุด */
+        #force-4pts{
+            position:fixed;
+            top:16px;left:16px;
+            z-index:99999;
+            width:58px;height:58px;
+            background:rgba(0,0,0,0.55);
+            border-radius:50%;
+            border:1.5px solid rgba(255,255,255,0.25);
+            display:grid;
+            grid-template-columns:repeat(2,1fr);
+            place-items:center;
+            padding:14px;gap:5px;
+            cursor:pointer;
+            -webkit-tap-highlight-color:transparent;
+            backdrop-filter:blur(6px);
+            box-shadow:0 2px 12px rgba(0,0,0,0.4);
+            transition:opacity .4s,transform .15s;
+        }
+        #force-4pts:active{transform:scale(0.88);}
+        #force-4pts .d{
+            width:7px;height:7px;
+            background:#fff;border-radius:50%;
+            opacity:.85;
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<div id="force-4pts" onclick="toggleFull()">
+    <div class="d"></div><div class="d"></div>
+    <div class="d"></div><div class="d"></div>
+</div>
+
+<script>
+// ฟังก์ชันกดเพื่อสลับโหมด เต็มจอ/ปกติ
+function toggleFull(){
+    var el = document.documentElement;
+    
+    // 1. เข้า Fullscreen (Native)
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        var r = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen;
+        if(r) r.call(el).catch(function(){});
+    }
+
+    // 2. ปรับ Style ครั้งเดียว (ไม่ใช้ Interval วนลูป)
+    var targets = document.querySelectorAll('canvas,video');
+    targets.forEach(function(s){
+        s.style.width = '100vw';
+        s.style.height = '100vh';
+        s.style.objectFit = 'fill'; // บังคับยืดให้เต็มจอ
+        s.style.top = '0';
+        s.style.left = '0';
+        s.style.transform = 'none';
+    });
+
+    // ซ่อนปุ่มหลังจากกด
+    var btn = document.getElementById('force-4pts');
+    btn.style.opacity = '0.2'; // ลดความเข้มแทนการหายไปเลย จะได้รู้ว่าปุ่มอยู่ไหน
+}
+
+// 3 นิ้ว = รีเซ็ตกลับเป็นค่าเริ่มต้น (ไม่เต็มจอ)
+document.addEventListener('touchstart',function(e){
+    if(e.touches.length >= 3){
+        var targets = document.querySelectorAll('canvas,video');
+        targets.forEach(function(s){
+            s.style.width = ''; 
+            s.style.height = '';
+            s.style.objectFit = 'contain';
+            s.style.top = '50%';
+            s.style.left = '50%';
+            s.style.transform = 'translate(-50%, -50%)';
+        });
+        
+        var btn = document.getElementById('force-4pts');
+        btn.style.opacity = '1';
+        btn.style.pointerEvents = 'auto';
+    }
+});
+
+document.addEventListener('contextmenu',function(e){e.preventDefault();});
+</script>
+
+<script src="bundle.js"></script>
+</body>
+</html>
+
